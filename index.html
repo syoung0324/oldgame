@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MSN 踩地雷大戰 - Minesweeper Flags</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Tahoma&display=swap');
+
+    :root {
+      --msn-bezel: #18181b;
+      --msn-frame: #2b2d31;
+      --tile-cyan-top: #7ae0ff;
+      --tile-cyan-mid: #28b4f8;
+      --tile-cyan-bot: #007acc;
+      --tile-yellow-top: #fff275;
+      --tile-yellow-mid: #ffd633;
+      --tile-yellow-bot: #e6ac00;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #2c3e50 0%, #11161d 70%, #090c10 100%);
+      font-family: 'Tahoma', 'Noto Sans TC', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      color: #fff;
+    }
+
+    /* Classic MSN Outer Window Frame */
+    .msn-window {
+      background: linear-gradient(180deg, #3a3d42 0%, #1c1d20 12%, #141517 100%);
+      border: 2px solid #525760;
+      border-radius: 10px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      padding: 8px;
+      width: 100%;
+      max-width: 780px;
+      transition: transform 0.08s ease;
+    }
+
+    .msn-window.shake {
+      animation: windowShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes windowShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-6px, 4px); }
+      30% { transform: translate(6px, -4px); }
+      45% { transform: translate(-5px, -3px); }
+      60% { transform: translate(5px, 3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+
+    /* Title Bar inside MSN Game Window */
+    .msn-titlebar {
+      background: linear-gradient(180deg, #4b5563 0%, #1f2937 50%, #111827 100%);
+      border: 1px solid #6b7280;
+      border-radius: 6px;
+      padding: 4px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    /* Player Cards (Red & Blue Glossy MSN Gradients) */
+    .player-card-red {
+      background: linear-gradient(180deg, #ff7b59 0%, #ff471a 38%, #cc2900 72%, #ff5c33 100%);
+      border: 1.5px solid #ffb399;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 6px rgba(102, 0, 0, 0.5),
+        0 3px 8px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-card-red::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 36%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.05) 100%);
+      pointer-events: none;
+    }
+
+    .player-card-blue {
+      background: linear-gradient(180deg, #80d4ff 0%, #29a3ff 38%, #0066cc 72%, #33adff 100%);
+      border: 1.5px solid #cceeff;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.65),
+        inset 0 -3px 6px rgba(0, 34, 102, 0.5),
+        0 3px 8px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-card-blue::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 36%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.05) 100%);
+      pointer-events: none;
+    }
+
+    .active-card-glow-red {
+      box-shadow:
+        0 0 14px rgba(255, 102, 51, 0.9),
+        inset 0 2px 4px rgba(255, 255, 255, 0.8);
+      border-color: #fff066;
+    }
+
+    .active-card-glow-blue {
+      box-shadow:
+        0 0 14px rgba(51, 187, 255, 0.9),
+        inset 0 2px 4px rgba(255, 255, 255, 0.8);
+      border-color: #fff066;
+    }
+
+    /* Animated Turn Pointer Arrow */
+    @keyframes arrowBounce {
+      0%, 100% { transform: translate(0, 0) rotate(-12deg); }
+      50% { transform: translate(5px, 4px) rotate(-12deg); }
+    }
+
+    .turn-arrow {
+      animation: arrowBounce 0.85s ease-in-out infinite;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Glossy Score Box & Super Bomb Button */
+    .msn-score-box {
+      background: linear-gradient(180deg, #ffffff 0%, #e6edf5 55%, #cfd9e6 100%);
+      border: 1.5px solid #4a5568;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        0 2px 4px rgba(0, 0, 0, 0.45);
+      color: #111827;
+    }
+
+    .super-bomb-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 50%, #cbd5e1 100%);
+      border: 1.5px solid #334155;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.95),
+        0 2px 4px rgba(0, 0, 0, 0.5);
+      position: relative;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .super-bomb-btn:hover:not(:disabled) {
+      transform: scale(1.06);
+      border-color: #f59e0b;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+    }
+
+    .super-bomb-btn.armed {
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #d97706 100%);
+      border-color: #ffffff;
+      animation: bombPulse 0.7s infinite alternate;
+    }
+
+    .super-bomb-btn:disabled {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    @keyframes bombPulse {
+      from { box-shadow: 0 0 6px #f59e0b, inset 0 0 4px #fff; transform: scale(1.03); }
+      to { box-shadow: 0 0 16px #ef4444, inset 0 0 8px #fff; transform: scale(1.09); }
+    }
+
+    /* Center Remaining Mines Bar */
+    .mines-divider-bar {
+      background: linear-gradient(180deg, #3f434a 0%, #1c1e22 50%, #2d3036 100%);
+      border: 1px solid #5a606b;
+      border-radius: 999px;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .mines-badge {
+      background: radial-gradient(circle at 35% 30%, #4b5563 0%, #111827 70%, #000000 100%);
+      border: 2px solid #d1d5db;
+      box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.4), 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Retro MSN Bottom Buttons */
+    .msn-retro-btn {
+      background: linear-gradient(180deg, #525760 0%, #2e3137 50%, #1f2125 100%);
+      border: 1px solid #6b7280;
+      border-radius: 5px;
+      color: #f3f4f6;
+      font-size: 12px;
+      font-weight: 700;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 3px rgba(0, 0, 0, 0.6);
+      transition: all 0.12s ease;
+    }
+
+    .msn-retro-btn:hover {
+      background: linear-gradient(180deg, #646a75 0%, #3b3f47 50%, #282b30 100%);
+      border-color: #9ca3af;
+    }
+
+    .msn-retro-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* 16x16 Game Board Container */
+    .board-bezel {
+      background: #22252a;
+      border: 3px solid #4a4f58;
+      border-radius: 6px;
+      padding: 4px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.9),
+        0 1px 0 rgba(255, 255, 255, 0.15);
+      position: relative;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      grid-template-rows: repeat(16, minmax(0, 1fr));
+      gap: 1.5px;
+      background-color: #0b4f82;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      position: relative;
+    }
+
+    /* Unrevealed Iconic Glossy Cyan MSN Tile */
+    .tile {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: filter 0.08s ease;
+    }
+
+    .tile-hidden {
+      background: linear-gradient(135deg, #8ce4ff 0%, #33bbff 45%, #0088dd 100%);
+      box-shadow:
+        inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.85),
+        inset -1.5px -1.5px 1.5px rgba(0, 74, 128, 0.75);
+    }
+
+    /* Subtle diagonal glossy sheen like original MSN tiles */
+    .tile-hidden::after {
+      content: '';
+      position: absolute;
+      top: 1px;
+      left: 1px;
+      right: 1px;
+      height: 45%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.05) 100%);
+      border-radius: 1px;
+      pointer-events: none;
+    }
+
+    .tile-hidden:hover {
+      filter: brightness(1.14);
+      box-shadow:
+        inset 1.5px 1.5px 2px rgba(255, 255, 255, 1),
+        inset -1.5px -1.5px 2px rgba(0, 90, 156, 0.8),
+        0 0 4px rgba(255, 255, 255, 0.6);
+      z-index: 2;
+    }
+
+    /* Super Bomb 3x3 Target Highlight */
+    .tile.bomb-target {
+      outline: 2px solid #ff4500;
+      outline-offset: -2px;
+      filter: brightness(1.25) saturate(1.3);
+      box-shadow: inset 0 0 8px rgba(255, 69, 0, 0.85);
+      z-index: 5;
+    }
+
+    /* AI Thinking Hover Cursor Highlight */
+    .tile.ai-hover {
+      outline: 2.5px solid #38bdf8;
+      outline-offset: -2px;
+      filter: brightness(1.2);
+      z-index: 6;
+    }
+
+    /* Revealed Safe Golden-Yellow Tile */
+    .tile-revealed {
+      background: linear-gradient(180deg, #fff380 0%, #ffdb4d 50%, #f0b800 100%);
+      box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.75),
+        inset -1px -1px 1px rgba(179, 128, 0, 0.55);
+      cursor: default;
+      animation: tilePop 0.16s ease-out;
+    }
+
+    /* Revealed Flagged Mine Tile (Slightly shaded cyan/slate crater backdrop like screenshot) */
+    .tile-flagged {
+      background: linear-gradient(180deg, #66ccff 0%, #33aaff 55%, #1a8cff 100%);
+      box-shadow:
+        inset 1px 1px 1px rgba(255, 255, 255, 0.6),
+        inset -1px -1px 1px rgba(0, 68, 136, 0.6);
+      cursor: default;
+      animation: flagPlant 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.82); opacity: 0.7; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes flagPlant {
+      0% { transform: scale(0.5) translateY(-6px); }
+      70% { transform: scale(1.12) translateY(0); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    /* Classic Minesweeper Numbers */
+    .num-text {
+      font-family: 'Arial Black', 'Tahoma', sans-serif;
+      font-weight: 900;
+      font-size: clamp(12px, 2.3vw, 18px);
+      line-height: 1;
+      text-shadow: 0.5px 0.5px 0px rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+    }
+    .num-1 { color: #0033cc; }
+    .num-2 { color: #008000; }
+    .num-3 { color: #e60000; }
+    .num-4 { color: #000080; }
+    .num-5 { color: #800000; }
+    .num-6 { color: #008080; }
+    .num-7 { color: #000000; }
+    .num-8 { color: #555555; }
+
+    /* Signature MSN Last-Move Corner Brackets */
+    .last-move-red::before,
+    .last-move-blue::before {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .last-move-red::before {
+      background:
+        linear-gradient(to right, #e60000 2.5px, transparent 2.5px) 0 0,
+        linear-gradient(to bottom, #e60000 2.5px, transparent 2.5px) 0 0,
+        linear-gradient(to left, #e60000 2.5px, transparent 2.5px) 100% 0,
+        linear-gradient(to bottom, #e60000 2.5px, transparent 2.5px) 100% 0,
+        linear-gradient(to right, #e60000 2.5px, transparent 2.5px) 0 100%,
+        linear-gradient(to top, #e60000 2.5px, transparent 2.5px) 0 100%,
+        linear-gradient(to left, #e60000 2.5px, transparent 2.5px) 100% 100%,
+        linear-gradient(to top, #e60000 2.5px, transparent 2.5px) 100% 100%;
+      background-repeat: no-repeat;
+      background-size: 6px 6px;
+    }
+
+    .last-move-blue::before {
+      background:
+        linear-gradient(to right, #0033cc 2.5px, transparent 2.5px) 0 0,
+        linear-gradient(to bottom, #0033cc 2.5px, transparent 2.5px) 0 0,
+        linear-gradient(to left, #0033cc 2.5px, transparent 2.5px) 100% 0,
+        linear-gradient(to bottom, #0033cc 2.5px, transparent 2.5px) 100% 0,
+        linear-gradient(to right, #0033cc 2.5px, transparent 2.5px) 0 100%,
+        linear-gradient(to top, #0033cc 2.5px, transparent 2.5px) 0 100%,
+        linear-gradient(to left, #0033cc 2.5px, transparent 2.5px) 100% 100%,
+        linear-gradient(to top, #0033cc 2.5px, transparent 2.5px) 100% 100%;
+      background-repeat: no-repeat;
+      background-size: 6px 6px;
+    }
+
+    /* Explosion Shockwave & Particle Layer */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 20;
+    }
+
+    .shockwave {
+      position: absolute;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 220, 100, 0.95);
+      box-shadow: 0 0 20px #ff5500, inset 0 0 15px #ffaa00;
+      transform: translate(-50%, -50%) scale(0.1);
+      animation: shockwaveExpand 0.52s ease-out forwards;
+    }
+
+    @keyframes shockwaveExpand {
+      0% { width: 10px; height: 10px; opacity: 1; }
+      100% { width: 165px; height: 165px; opacity: 0; }
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      animation: particleFly 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes particleFly {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.1); opacity: 0; }
+    }
+
+    /* Floating Score "+1" / "+3!" popup */
+    .float-popup {
+      position: absolute;
+      font-weight: 900;
+      font-size: 16px;
+      color: #fff;
+      text-shadow: 0 2px 4px #000, 0 0 6px #ff6600;
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.85s ease-out forwards;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translate(-50%, -30%) scale(0.7); opacity: 0; }
+      25% { transform: translate(-50%, -70%) scale(1.2); opacity: 1; }
+      100% { transform: translate(-50%, -145%) scale(1); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4">
+
+  <!-- Main MSN Retro Game Window -->
+  <div id="msnWindow" class="msn-window">
+    <!-- Classic MSN Messenger Game Title Bar -->
+    <div class="msn-titlebar">
+      <div class="flex items-center gap-2">
+        <!-- MSN Butterfly / Flag Mini Emblem -->
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="10" fill="url(#msnOrb)" stroke="#93c5fd" stroke-width="1.2"/>
+          <path d="M9 6V18M9 6L17 9.5L9 13" fill="#ef4444" stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round"/>
+          <defs>
+            <radialGradient id="msnOrb" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="100%" stop-color="#1e3a8a"/>
+            </radialGradient>
+          </defs>
+        </svg>
+        <span class="font-bold text-xs sm:text-sm tracking-wide text-white drop-shadow">
+          MSN 踩地雷大戰 <span class="text-sky-300 font-normal hidden sm:inline">- Minesweeper Flags</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] sm:text-xs text-amber-300 font-bold">
+        <span>先搶得 <span class="text-white bg-red-600/80 px-1.5 py-0.5 rounded border border-red-300/50">26</span> 顆地雷獲勝！</span>
+      </div>
+    </div>
+
+    <!-- Main Layout: Left Control Sidebar + Right 16x16 Board -->
+    <div class="flex flex-col md:flex-row gap-2.5 items-stretch">
+
+      <!-- LEFT CONTROL PANEL (SIDEBAR) -->
+      <div class="w-full md:w-[196px] shrink-0 flex flex-row md:flex-col justify-between gap-2">
+
+        <!-- TOP PLAYER CARD: RED TEAM (紅方) -->
+        <div id="redCard" class="player-card-red active-card-glow-red flex-1 p-2 sm:p-2.5 flex flex-col justify-between">
+          <div>
+            <!-- Header Label -->
+            <div class="text-center font-black text-xs sm:text-sm text-yellow-200 tracking-widest drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+              紅方
+            </div>
+
+            <!-- Avatar & Turn Arrow Row -->
+            <div class="relative flex items-center justify-center my-1">
+              <!-- Active Golden-Yellow Turn Arrow -->
+              <svg id="redTurnArrow" class="turn-arrow w-8 h-8 sm:w-9 sm:h-9 absolute left-0 sm:left-1 top-0" viewBox="0 0 36 36">
+                <path d="M4 6 L24 14 L16 18 L22 27 L17 30 L11 21 L6 27 Z" fill="url(#goldArrow)" stroke="#5c2d00" stroke-width="2" stroke-linejoin="round"/>
+                <defs>
+                  <linearGradient id="goldArrow" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#fff066"/>
+                    <stop offset="100%" stop-color="#f59e0b"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <!-- Classic MSN Messenger Orange/Red Pawn Silhouette -->
+              <svg class="w-11 h-11 sm:w-12 sm:h-12 drop-shadow-[0_3px_3px_rgba(0,0,0,0.5)]" viewBox="0 0 48 48">
+                <ellipse cx="24" cy="41" rx="14" ry="4" fill="rgba(80,0,0,0.45)"/>
+                <path d="M12 38 C12 27, 17 23, 24 23 C31 23, 36 27, 36 38 Z" fill="url(#redPawnBody)" stroke="#661400" stroke-width="1.8"/>
+                <path d="M10 31 C7 29, 8 25, 13 26" fill="none" stroke="#ff9966" stroke-width="3" stroke-linecap="round"/>
+                <path d="M38 31 C41 29, 40 25, 35 26" fill="none" stroke="#ff9966" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="24" cy="15" r="7.5" fill="url(#redPawnHead)" stroke="#661400" stroke-width="1.8"/>
+                <ellipse cx="21.5" cy="12.5" rx="2.5" ry="1.5" fill="rgba(255,255,255,0.65)" transform="rotate(-25 21.5 12.5)"/>
+                <defs>
+                  <linearGradient id="redPawnBody" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffcc66"/>
+                    <stop offset="50%" stop-color="#ff6600"/>
+                    <stop offset="100%" stop-color="#b32400"/>
+                  </linearGradient>
+                  <radialGradient id="redPawnHead" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#ffe082"/>
+                    <stop offset="60%" stop-color="#ff7700"/>
+                    <stop offset="100%" stop-color="#b32400"/>
+                  </radialGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <!-- Player Name -->
+            <div id="redName" class="text-center text-xs font-bold text-yellow-100 border-b border-dotted border-yellow-200/60 pb-1 truncate drop-shadow">
+              紅方 (你)
+            </div>
+
+            <!-- Dynamic Status Message Box -->
+            <div id="redStatus" class="mt-1.5 min-h-[34px] flex items-center justify-center text-center text-[11px] leading-tight font-bold text-yellow-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] px-1">
+              輪到你選擇方格！
+            </div>
+          </div>
+
+          <!-- Score Box & Super Bomb Button -->
+          <div class="flex items-center gap-1.5 mt-1.5">
+            <!-- Flag + Score -->
+            <div class="msn-score-box flex-1 h-9 px-2 flex items-center justify-between">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                <ellipse cx="10" cy="20" rx="5" ry="2" fill="#1f2937"/>
+                <path d="M9 4V20" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
+                <path d="M9 4 C13 3, 16 6, 20 5 L19 12 C15 13, 12 10, 9 11 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1"/>
+              </svg>
+              <span id="redScore" class="font-black text-lg sm:text-xl tracking-tight text-gray-900">0</span>
+            </div>
+
+            <!-- Red Super Bomb Button -->
+            <button id="redBombBtn" onclick="toggleSuperBomb('red')" title="超級炸彈 (轟炸 3×3 區域，每局限用 1 次)" class="super-bomb-btn w-10 h-9 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" viewBox="0 0 28 28">
+                <!-- Fuse spark -->
+                <path d="M18 7 Q21 3 24 5" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="24" cy="5" r="2.2" fill="#f59e0b"/>
+                <!-- Bomb body -->
+                <circle cx="13" cy="16" r="8.5" fill="url(#bombGrad)" stroke="#000" stroke-width="1.2"/>
+                <rect x="14" y="6" width="4" height="3" rx="1" transform="rotate(28 16 7.5)" fill="#374151" stroke="#000" stroke-width="1"/>
+                <ellipse cx="10" cy="13" rx="2.5" ry="1.4" fill="rgba(255,255,255,0.55)" transform="rotate(-35 10 13)"/>
+                <defs>
+                  <radialGradient id="bombGrad" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#6b7280"/>
+                    <stop offset="45%" stop-color="#1f2937"/>
+                    <stop offset="100%" stop-color="#030712"/>
+                  </radialGradient>
+                </defs>
+              </svg>
+              <!-- White X with Black Outline when Used -->
+              <svg id="redBombUsedX" class="hidden w-8 h-8 absolute inset-0 m-auto pointer-events-none" viewBox="0 0 32 32">
+                <path d="M7 7 L25 25 M25 7 L7 25" stroke="#000000" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M7 7 L25 25 M25 7 L7 25" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- CENTER REMAINING MINES COUNTER BAR -->
+        <div class="mines-divider-bar py-1 px-2 flex md:flex-row flex-col items-center justify-center gap-1.5 shrink-0">
+          <!-- Left Silver 5-Pointed Star -->
+          <svg class="w-4 h-4 drop-shadow" viewBox="0 0 24 24">
+            <polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="url(#silverStar)" stroke="#374151" stroke-width="1.2"/>
+            <defs>
+              <linearGradient id="silverStar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="100%" stop-color="#9ca3af"/>
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <!-- Circular Dark Glossy Badge -->
+          <div class="mines-badge w-9 h-9 rounded-full flex items-center justify-center" title="剩餘未發現地雷數">
+            <span id="remainingMines" class="font-black text-sm sm:text-base text-white tracking-tight">51</span>
+          </div>
+
+          <!-- Right Silver 5-Pointed Star -->
+          <svg class="w-4 h-4 drop-shadow" viewBox="0 0 24 24">
+            <polygon points="12,2 15,9 22,9.5 16.5,14 18.2,21 12,17.2 5.8,21 7.5,14 2,9.5 9,9" fill="url(#silverStar)" stroke="#374151" stroke-width="1.2"/>
+          </svg>
+        </div>
+
+        <!-- BOTTOM PLAYER CARD: BLUE TEAM (藍方) -->
+        <div id="blueCard" class="player-card-blue flex-1 p-2 sm:p-2.5 flex flex-col justify-between">
+          <div>
+            <!-- Header Label -->
+            <div class="text-center font-black text-xs sm:text-sm text-sky-100 tracking-widest drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+              藍方
+            </div>
+
+            <!-- Avatar & Turn Arrow Row -->
+            <div class="relative flex items-center justify-center my-1">
+              <!-- Active Golden-Yellow Turn Arrow (Hidden when Red's turn) -->
+              <svg id="blueTurnArrow" class="hidden turn-arrow w-8 h-8 sm:w-9 sm:h-9 absolute left-0 sm:left-1 top-0" viewBox="0 0 36 36">
+                <path d="M4 6 L24 14 L16 18 L22 27 L17 30 L11 21 L6 27 Z" fill="url(#goldArrow)" stroke="#5c2d00" stroke-width="2" stroke-linejoin="round"/>
+              </svg>
+
+              <!-- Classic MSN Messenger Silver-Blue Pawn Silhouette -->
+              <svg class="w-11 h-11 sm:w-12 sm:h-12 drop-shadow-[0_3px_3px_rgba(0,0,0,0.5)]" viewBox="0 0 48 48">
+                <ellipse cx="24" cy="41" rx="14" ry="4" fill="rgba(0,30,80,0.45)"/>
+                <path d="M12 38 C12 27, 17 23, 24 23 C31 23, 36 27, 36 38 Z" fill="url(#bluePawnBody)" stroke="#1e3a8a" stroke-width="1.8"/>
+                <path d="M10 31 C7 29, 8 25, 13 26" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+                <path d="M38 31 C41 29, 40 25, 35 26" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="24" cy="15" r="7.5" fill="url(#bluePawnHead)" stroke="#1e3a8a" stroke-width="1.8"/>
+                <ellipse cx="21.5" cy="12.5" rx="2.5" ry="1.5" fill="rgba(255,255,255,0.75)" transform="rotate(-25 21.5 12.5)"/>
+                <defs>
+                  <linearGradient id="bluePawnBody" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f0f9ff"/>
+                    <stop offset="50%" stop-color="#93c5fd"/>
+                    <stop offset="100%" stop-color="#2563eb"/>
+                  </linearGradient>
+                  <radialGradient id="bluePawnHead" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="60%" stop-color="#bae6fd"/>
+                    <stop offset="100%" stop-color="#3b82f6"/>
+                  </radialGradient>
+                </defs>
+              </svg>
+            </div>
+
+            <!-- Player Name -->
+            <div id="blueName" class="text-center text-xs font-bold text-white border-b border-dotted border-sky-200/60 pb-1 truncate drop-shadow">
+              藍方 (電腦)
+            </div>
+
+            <!-- Dynamic Status Message Box -->
+            <div id="blueStatus" class="mt-1.5 min-h-[34px] flex items-center justify-center text-center text-[11px] leading-tight font-bold text-sky-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] px-1">
+              等待紅方行動...
+            </div>
+          </div>
+
+          <!-- Score Box & Super Bomb Button -->
+          <div class="flex items-center gap-1.5 mt-1.5">
+            <!-- Blue Flag + Score -->
+            <div class="msn-score-box flex-1 h-9 px-2 flex items-center justify-between">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                <ellipse cx="10" cy="20" rx="5" ry="2" fill="#1f2937"/>
+                <path d="M9 4V20" stroke="#111827" stroke-width="2" stroke-linecap="round"/>
+                <path d="M9 4 C13 3, 16 6, 20 5 L19 12 C15 13, 12 10, 9 11 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="1"/>
+              </svg>
+              <span id="blueScore" class="font-black text-lg sm:text-xl tracking-tight text-gray-900">0</span>
+            </div>
+
+            <!-- Blue Super Bomb Button -->
+            <button id="blueBombBtn" onclick="toggleSuperBomb('blue')" title="超級炸彈 (轟炸 3×3 區域，每局限用 1 次)" class="super-bomb-btn w-10 h-9 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" viewBox="0 0 28 28">
+                <path d="M18 7 Q21 3 24 5" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="24" cy="5" r="2.2" fill="#f59e0b"/>
+                <circle cx="13" cy="16" r="8.5" fill="url(#bombGrad)" stroke="#000" stroke-width="1.2"/>
+                <rect x="14" y="6" width="4" height="3" rx="1" transform="rotate(28 16 7.5)" fill="#374151" stroke="#000" stroke-width="1"/>
+                <ellipse cx="10" cy="13" rx="2.5" ry="1.4" fill="rgba(255,255,255,0.55)" transform="rotate(-35 10 13)"/>
+              </svg>
+              <svg id="blueBombUsedX" class="hidden w-8 h-8 absolute inset-0 m-auto pointer-events-none" viewBox="0 0 32 32">
+                <path d="M7 7 L25 25 M25 7 L7 25" stroke="#000000" stroke-width="6.5" stroke-linecap="round"/>
+                <path d="M7 7 L25 25 M25 7 L7 25" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT GAME BOARD (16x16 GRID) -->
+      <div class="flex-1 flex flex-col justify-between">
+        <div class="board-bezel">
+          <div id="boardGrid" class="board-grid"></div>
+          <!-- Visual Effects Layer (Shockwaves, Particles, Floating Scores) -->
+          <div id="fxLayer" class="fx-layer"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM RETRO MSN CONTROL BAR -->
+    <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <button onclick="initGame()" class="msn-retro-btn py-1.5 px-2 flex items-center justify-center gap-1">
+        <span>🔄 重新開始</span>
+      </button>
+      <button id="modeBtn" onclick="toggleGameMode()" class="msn-retro-btn py-1.5 px-2 flex items-center justify-center gap-1">
+        <span>👤 模式: 單人電腦</span>
+      </button>
+      <button id="diffBtn" onclick="toggleDifficulty()" class="msn-retro-btn py-1.5 px-2 flex items-center justify-center gap-1">
+        <span>🎯 難度: 普通</span>
+      </button>
+      <button id="soundBtn" onclick="toggleSound()" class="msn-retro-btn py-1.5 px-2 flex items-center justify-center gap-1">
+        <span>🔊 音效: 開啟</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MSN VICTORY / GAME OVER MODAL OVERLAY -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="msn-window max-w-sm w-full p-0 overflow-hidden animate-[tilePop_0.25s_ease-out]">
+      <!-- Modal Header -->
+      <div id="modalHeader" class="px-4 py-3 text-center font-black text-lg tracking-wide text-white border-b border-white/30 shadow">
+        紅方獲勝！
+      </div>
+      <!-- Modal Body -->
+      <div class="p-5 bg-gradient-to-b from-slate-800 to-slate-900 text-center space-y-4">
+        <p id="modalSubtitle" class="text-sm text-sky-200 font-bold">
+          恭喜！率先奪得 26 顆地雷！
+        </p>
+
+        <!-- Final Score Comparison -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="player-card-red p-2.5 rounded-lg text-center">
+            <div class="text-xs font-bold text-yellow-200">紅方得分</div>
+            <div id="finalRedScore" class="text-2xl font-black text-white drop-shadow mt-0.5">26</div>
+          </div>
+          <div class="player-card-blue p-2.5 rounded-lg text-center">
+            <div class="text-xs font-bold text-sky-100">藍方得分</div>
+            <div id="finalBlueScore" class="text-2xl font-black text-white drop-shadow mt-0.5">18</div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="closeModal()" class="msn-retro-btn flex-1 py-2 text-xs">
+            檢視棋盤
+          </button>
+          <button onclick="initGame()" class="flex-1 py-2 rounded font-black text-sm text-gray-900 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-500 border border-yellow-100 shadow-lg hover:brightness-110 cursor-pointer">
+            再玩一局
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. AUTHENTIC RETRO MSN SOUND FX SYNTHESIZER (WEB AUDIO API)
+     * Zero external sound files required; unlocks automatically on first interaction.
+     * ============================================================================
+     */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) {
+            this.ctx = new AudioContext();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playHover() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.025);
+        gain.gain.setValueAtTime(0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.028);
+      }
+
+      // Classic MSN light woody/bubbly pop sound for safe tiles & cascades
+      playSafePop(cascadeIndex = 0) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        // Slight pitch escalation during multi-tile cascades
+        const baseFreq = Math.min(820, 360 + cascadeIndex * 28);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.055);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      // Triumphant two-tone MSN bell/chime when capturing a mine
+      playMineCaptured(team = 'red') {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Red has a brighter, higher cheerful ding; Blue has a slightly warmer lower ding
+        const notes = team === 'red' ? [659.25, 987.77] : [523.25, 783.99];
+
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * 0.075;
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      // Super Bomb Arm / Disarm sound
+      playBombArm(armed) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        if (armed) {
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+        } else {
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+        }
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      // Punchy layered Super Bomb 3x3 Explosion
+      playExplosion() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // 1. Sub-bass punch
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(140, now);
+        sub.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+        subGain.gain.setValueAtTime(0.35, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        sub.connect(subGain);
+        subGain.connect(this.ctx.destination);
+        sub.start(now);
+        sub.stop(now + 0.5);
+
+        // 2. Filtered White-Noise Boom
+        const bufferSize = this.ctx.sampleRate * 0.55;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + 0.5);
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.32, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+
+        whiteNoise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        whiteNoise.start(now);
+        whiteNoise.stop(now + 0.55);
+      }
+
+      // Subtle MSN chat pop when turn switches
+      playTurnSwitch() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      // Nostalgic 2000s MSN Games Win / Lose Jingle
+      playGameEnd(isWin) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const melody = isWin
+          ? [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50]
+          : [440.00, 415.30, 392.00, 349.23];
+        const step = isWin ? 0.11 : 0.16;
+
+        melody.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * step;
+          osc.type = isWin ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.14, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + step * 1.4);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + step * 1.5);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /**
+     * ============================================================================
+     * 2. GAME STATE & CONFIGURATION (16x16 GRID, 51 MINES, FIRST TO 26 WINS)
+     * ============================================================================
+     */
+    const ROWS = 16;
+    const COLS = 16;
+    const TOTAL_MINES = 51;
+    const WIN_SCORE = 26;
+
+    let board = [];
+    let currentTurn = 'red'; // 'red' or 'blue'
+    let scores = { red: 0, blue: 0 };
+    let remainingMines = TOTAL_MINES;
+    let bombAvailable = { red: true, blue: true };
+    let bombArmed = false;
+    let lastMove = { red: null, blue: null };
+    let isFirstMove = true;
+    let gameOver = false;
+    let gameMode = 'ai'; // 'ai' (單人電腦) or 'pvp' (雙人對戰)
+    let aiDifficulty = 'normal'; // 'normal' or 'hard'
+    let aiThinking = false;
+    let aiTimer = null;
+    let hoveredCell = null;
+
+    // DOM References
+    const boardGridEl = document.getElementById('boardGrid');
+    const fxLayerEl = document.getElementById('fxLayer');
+    const msnWindowEl = document.getElementById('msnWindow');
+
+    /**
+     * Initialize or reset a fresh match
+     */
+    function initGame() {
+      if (aiTimer) clearTimeout(aiTimer);
+      aiThinking = false;
+      gameOver = false;
+      isFirstMove = true;
+      currentTurn = 'red';
+      scores = { red: 0, blue: 0 };
+      remainingMines = TOTAL_MINES;
+      bombAvailable = { red: true, blue: true };
+      bombArmed = false;
+      lastMove = { red: null, blue: null };
+      hoveredCell = null;
+
+      document.getElementById('resultModal').classList.add('hidden');
+      document.getElementById('redBombUsedX').classList.add('hidden');
+      document.getElementById('blueBombUsedX').classList.add('hidden');
+
+      // Create empty 16x16 data grid
+      board = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, (_, c) => ({
+          r,
+          c,
+          isMine: false,
+          revealed: false,
+          flaggedBy: null, // 'red' or 'blue'
+          neighborMines: 0
+        }))
+      );
+
+      placeMines(TOTAL_MINES);
+      calculateNeighborCounts();
+      renderBoard();
+      updateSidebarUI('輪到你選擇方格！', '等待紅方行動...');
+    }
+
+    /**
+     * Randomly distribute `count` mines across the 16x16 grid
+     */
+    function placeMines(count, excludeSet = new Set()) {
+      let placed = 0;
+      while (placed < count) {
+        const r = Math.floor(Math.random() * ROWS);
+        const c = Math.floor(Math.random() * COLS);
+        const key = `${r},${c}`;
+        if (!board[r][c].isMine && !excludeSet.has(key)) {
+          board[r][c].isMine = true;
+          placed++;
+        }
+      }
+    }
+
+    /**
+     * Compute adjacent mine count (0-8) for every cell
+     */
+    function calculateNeighborCounts() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (board[r][c].isMine) {
+            board[r][c].neighborMines = -1;
+            continue;
+          }
+          let count = 0;
+          forEachNeighbor(r, c, (nr, nc) => {
+            if (board[nr][nc].isMine) count++;
+          });
+          board[r][c].neighborMines = count;
+        }
+      }
+    }
+
+    function forEachNeighbor(r, c, callback) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            callback(nr, nc);
+          }
+        }
+      }
+    }
+
+    /**
+     * Build the 256 DOM tile elements once per game and attach pointer events
+     */
+    function renderBoard() {
+      boardGridEl.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const tileEl = document.createElement('div');
+          tileEl.id = `tile-${r}-${c}`;
+          tileEl.className = 'tile tile-hidden';
+          tileEl.dataset.r = r;
+          tileEl.dataset.c = c;
+
+          tileEl.addEventListener('mouseenter', () => handleTileHover(r, c));
+          tileEl.addEventListener('mouseleave', () => clearBombPreview());
+          tileEl.addEventListener('click', () => handleHumanTileClick(r, c));
+
+          boardGridEl.appendChild(tileEl);
+        }
+      }
+      refreshAllTilesVisuals();
+    }
+
+    /**
+     * Update visual classes and inner SVG/numbers of every cell
+     */
+    function refreshAllTilesVisuals() {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          const el = document.getElementById(`tile-${r}-${c}`);
+          if (!el) continue;
+
+          // Base state classes
+          if (!cell.revealed) {
+            el.className = 'tile tile-hidden';
+            el.innerHTML = '';
+          } else if (cell.flaggedBy) {
+            el.className = 'tile tile-flagged';
+            el.innerHTML = getFlagSVG(cell.flaggedBy);
+          } else {
+            el.className = 'tile tile-revealed';
+            if (cell.neighborMines > 0) {
+              el.innerHTML = `<span class="num-text num-${cell.neighborMines}">${cell.neighborMines}</span>`;
+            } else {
+              el.innerHTML = '';
+            }
+          }
+
+          // Signature MSN 4-corner last-move targeting brackets
+          if (lastMove.red && lastMove.red.r === r && lastMove.red.c === c) {
+            el.classList.add('last-move-red');
+          }
+          if (lastMove.blue && lastMove.blue.r === r && lastMove.blue.c === c) {
+            el.classList.add('last-move-blue');
+          }
+        }
+      }
+      if (bombArmed && hoveredCell) {
+        applyBombPreview(hoveredCell.r, hoveredCell.c);
+      }
+    }
+
+    /**
+     * Crisp MSN Flag on Dark Mound SVG for Captured Mines
+     */
+    function getFlagSVG(team) {
+      const flagFill = team === 'red' ? '#ff2a1a' : '#1d63ff';
+      const flagStroke = team === 'red' ? '#800000' : '#002266';
+      const highlight = team === 'red' ? '#ff9980' : '#99c2ff';
+      return `
+        <svg class="w-[82%] h-[82%] drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]" viewBox="0 0 28 28">
+          <!-- Dark crater mound at bottom -->
+          <ellipse cx="13" cy="23.5" rx="7.5" ry="2.6" fill="#111827"/>
+          <ellipse cx="13" cy="23" rx="5.5" ry="1.6" fill="#374151"/>
+          <!-- Flagpole -->
+          <line x1="12" y1="5" x2="12" y2="23.5" stroke="#111827" stroke-width="2.1" stroke-linecap="round"/>
+          <!-- Waving pennant -->
+          <path d="M12 5.2 C16.5 4.2, 20 7.2, 24.5 6 L23.2 13.5 C19 14.5, 15.8 11.8, 12 12.8 Z"
+                fill="${flagFill}" stroke="${flagStroke}" stroke-width="1.1" stroke-linejoin="round"/>
+          <!-- Gloss sheen on flag -->
+          <path d="M13.2 6.8 C16.2 6.2, 18.8 7.8, 22 7.2" fill="none" stroke="${highlight}" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 3. SUPER BOMB (超級炸彈) TARGETING & DETONATION
+     * ============================================================================
+     */
+    function toggleSuperBomb(team) {
+      if (gameOver || aiThinking) return;
+      if (currentTurn !== team) return;
+      if (!bombAvailable[team]) return;
+      if (gameMode === 'ai' && team === 'blue') return;
+
+      bombArmed = !bombArmed;
+      sfx.playBombArm(bombArmed);
+
+      const statusMsg = bombArmed
+        ? '超級炸彈準備就緒！請點選 3×3 轟炸中心！'
+        : '輪到你選擇方格！';
+
+      if (team === 'red') {
+        updateSidebarUI(statusMsg, null);
+      } else {
+        updateSidebarUI(null, statusMsg);
+      }
+
+      if (!bombArmed) {
+        clearBombPreview();
+      } else if (hoveredCell) {
+        applyBombPreview(hoveredCell.r, hoveredCell.c);
+      }
+    }
+
+    function handleTileHover(r, c) {
+      hoveredCell = { r, c };
+      if (gameOver || aiThinking) return;
+      if (!board[r][c].revealed) {
+        sfx.playHover();
+      }
+      if (bombArmed) {
+        applyBombPreview(r, c);
+      }
+    }
+
+    function applyBombPreview(centerR, centerC) {
+      clearBombPreview();
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = centerR + dr;
+          const nc = centerC + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+            const el = document.getElementById(`tile-${nr}-${nc}`);
+            if (el) el.classList.add('bomb-target');
+          }
+        }
+      }
+    }
+
+    function clearBombPreview() {
+      document.querySelectorAll('.tile.bomb-target').forEach(el => {
+        el.classList.remove('bomb-target');
+      });
+    }
+
+    /**
+     * Detonate a 3x3 Super Bomb centered at (centerR, centerC) for `team`
+     */
+    function detonateSuperBomb(centerR, centerC, team) {
+      bombArmed = false;
+      bombAvailable[team] = false;
+      isFirstMove = false;
+      clearBombPreview();
+
+      // Mark bomb button with classic white X with black outline
+      document.getElementById(`${team}BombUsedX`).classList.remove('hidden');
+
+      // Sound + Screen Micro-shake + Particle Shockwave
+      sfx.playExplosion();
+      triggerExplosionFX(centerR, centerC);
+
+      lastMove[team] = { r: centerR, c: centerC };
+
+      let minesFoundInBlast = 0;
+      const zeroTilesToCascade = [];
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = centerR + dr;
+          const nc = centerC + dc;
+          if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS) continue;
+
+          const cell = board[nr][nc];
+          if (cell.revealed) continue;
+
+          cell.revealed = true;
+          if (cell.isMine) {
+            cell.flaggedBy = team;
+            scores[team]++;
+            remainingMines--;
+            minesFoundInBlast++;
+          } else if (cell.neighborMines === 0) {
+            zeroTilesToCascade.push({ r: nr, c: nc });
+          }
+        }
+      }
+
+      // Cascade any 0-value safe tiles revealed by the explosion
+      zeroTilesToCascade.forEach(pt => floodFillZeros(pt.r, pt.c, false));
+
+      if (minesFoundInBlast > 0) {
+        setTimeout(() => sfx.playMineCaptured(team), 160);
+        spawnFloatingScore(centerR, centerC, `+${minesFoundInBlast} 💥`);
+      }
+
+      refreshAllTilesVisuals();
+
+      // Check victory condition
+      if (checkWinCondition()) return;
+
+      // Per MSN rules: Super Bomb passes the turn to the opponent after blasting
+      const nextTeam = team === 'red' ? 'blue' : 'red';
+      const blastSummary = minesFoundInBlast > 0
+        ? `超級炸彈炸出 ${minesFoundInBlast} 顆地雷！`
+        : '超級炸彈轟炸完畢！';
+
+      switchTurn(nextTeam, blastSummary);
+    }
+
+    /**
+     * Visual Shockwave & Particle Burst on the board
+     */
+    function triggerExplosionFX(r, c) {
+      msnWindowEl.classList.remove('shake');
+      void msnWindowEl.offsetWidth;
+      msnWindowEl.classList.add('shake');
+
+      const xPct = ((c + 0.5) / COLS) * 100;
+      const yPct = ((r + 0.5) / ROWS) * 100;
+
+      // Shockwave ring
+      const ring = document.createElement('div');
+      ring.className = 'shockwave';
+      ring.style.left = `${xPct}%`;
+      ring.style.top = `${yPct}%`;
+      fxLayerEl.appendChild(ring);
+      setTimeout(() => ring.remove(), 550);
+
+      // Fire/spark particles
+      const colors = ['#fff066', '#ff9900', '#ff3300', '#ffffff'];
+      for (let i = 0; i < 22; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.3;
+        const dist = 35 + Math.random() * 55;
+        const size = 4 + Math.random() * 6;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.boxShadow = `0 0 6px ${colors[i % colors.length]}`;
+        p.style.left = `${xPct}%`;
+        p.style.top = `${yPct}%`;
+        p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        fxLayerEl.appendChild(p);
+        setTimeout(() => p.remove(), 580);
+      }
+    }
+
+    function spawnFloatingScore(r, c, text) {
+      const xPct = ((c + 0.5) / COLS) * 100;
+      const yPct = ((r + 0.5) / ROWS) * 100;
+      const el = document.createElement('div');
+      el.className = 'float-popup';
+      el.textContent = text;
+      el.style.left = `${xPct}%`;
+      el.style.top = `${yPct}%`;
+      fxLayerEl.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    /**
+     * ============================================================================
+     * 4. CORE TURN & TILE REVEAL MECHANICS
+     * ============================================================================
+     */
+    function handleHumanTileClick(r, c) {
+      if (gameOver || aiThinking) return;
+      if (gameMode === 'ai' && currentTurn === 'blue') return;
+
+      sfx.unlock();
+
+      // If Super Bomb is armed, detonate 3x3 anywhere on board
+      if (bombArmed) {
+        detonateSuperBomb(r, c, currentTurn);
+        return;
+      }
+
+      // Ignore clicks on already revealed tiles
+      if (board[r][c].revealed) return;
+
+      executeMove(r, c, currentTurn);
+    }
+
+    /**
+     * Execute a standard single-tile move by `team` at (r, c)
+     */
+    function executeMove(r, c, team) {
+      // First-click safety: relocate mine if very first move hits a mine
+      if (isFirstMove && board[r][c].isMine) {
+        board[r][c].isMine = false;
+        const exclude = new Set([`${r},${c}`]);
+        placeMines(1, exclude);
+        calculateNeighborCounts();
+      }
+      isFirstMove = false;
+
+      const cell = board[r][c];
+      cell.revealed = true;
+      lastMove[team] = { r, c };
+
+      if (cell.isMine) {
+        // MINE CAPTURED! +1 score, plant flag, keep turn!
+        cell.flaggedBy = team;
+        scores[team]++;
+        remainingMines--;
+
+        sfx.playMineCaptured(team);
+        spawnFloatingScore(r, c, '+1 🚩');
+        refreshAllTilesVisuals();
+
+        if (checkWinCondition()) return;
+
+        // Player gets an EXTRA TURN!
+        const msg = team === 'red'
+          ? '發現地雷！再走一步！'
+          : '藍方發現地雷！連續行動！';
+        updateSidebarUI(
+          team === 'red' ? msg : '藍方連續行動中...',
+          team === 'blue' ? msg : '紅方連續行動中...'
+        );
+
+        // If AI found a mine, schedule AI's bonus turn
+        if (gameMode === 'ai' && team === 'blue') {
+          scheduleAITurn();
+        }
+      } else {
+        // SAFE TILE REVEALED -> cascade if 0, then switch turn
+        if (cell.neighborMines === 0) {
+          floodFillZeros(r, c, true);
+        } else {
+          sfx.playSafePop(0);
+        }
+
+        refreshAllTilesVisuals();
+
+        if (checkWinCondition()) return;
+
+        const nextTeam = team === 'red' ? 'blue' : 'red';
+        switchTurn(nextTeam);
+      }
+    }
+
+    /**
+     * Classic BFS flood-fill for 0-value empty tiles
+     */
+    function floodFillZeros(startR, startC, playSound = true) {
+      const queue = [{ r: startR, c: startC }];
+      const visited = new Set([`${startR},${startC}`]);
+      let popCount = 0;
+
+      while (queue.length > 0) {
+        const { r, c } = queue.shift();
+        const cell = board[r][c];
+        cell.revealed = true;
+
+        if (playSound && popCount < 10 && popCount % 2 === 0) {
+          setTimeout(() => sfx.playSafePop(popCount), popCount * 14);
+        }
+        popCount++;
+
+        if (cell.neighborMines === 0) {
+          forEachNeighbor(r, c, (nr, nc) => {
+            const key = `${nr},${nc}`;
+            const neighbor = board[nr][nc];
+            if (!visited.has(key) && !neighbor.revealed && !neighbor.isMine) {
+              visited.add(key);
+              neighbor.revealed = true;
+              if (neighbor.neighborMines === 0) {
+                queue.push({ r: nr, c: nc });
+              }
+            }
+          });
+        }
+      }
+    }
+
+    /**
+     * Switch active turn between 'red' and 'blue'
+     */
+    function switchTurn(nextTeam, prevNote = null) {
+      currentTurn = nextTeam;
+      bombArmed = false;
+      clearBombPreview();
+      sfx.playTurnSwitch();
+
+      if (nextTeam === 'red') {
+        const redMsg = prevNote ? `${prevNote} 輪到你！` : '輪到你選擇方格！';
+        updateSidebarUI(redMsg, '等待紅方行動...');
+      } else {
+        const blueMsg = gameMode === 'ai'
+          ? '電腦正在思考落點...'
+          : (prevNote ? `${prevNote} 輪到藍方！` : '輪到藍方選擇方格！');
+        updateSidebarUI(prevNote || '等待藍方行動...', blueMsg);
+
+        if (gameMode === 'ai') {
+          scheduleAITurn();
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. SMART MSN AI OPPONENT (LOGICAL DEDUCTION + STRATEGIC SUPER BOMB)
+     * ============================================================================
+     */
+    function scheduleAITurn() {
+      if (gameOver) return;
+      aiThinking = true;
+      updateSidebarUI(null, '電腦正在分析局勢...');
+
+      const delay = aiDifficulty === 'hard' ? 620 : 820;
+      aiTimer = setTimeout(() => {
+        if (gameOver) return;
+        performAIMove();
+      }, delay);
+    }
+
+    function performAIMove() {
+      // 1. Analyze board with classic Minesweeper logical deduction
+      const { certainMines, certainSafes, frontierBestMine } = analyzeBoardLogic();
+
+      // 2. Strategic Super Bomb usage mid-game
+      if (
+        bombAvailable.blue &&
+        remainingMines <= 38 &&
+        remainingMines >= 12 &&
+        scores.red >= 8
+      ) {
+        const bestBombSpot = findBestBombTarget();
+        const triggerChance = aiDifficulty === 'hard' ? 0.55 : 0.35;
+        if (bestBombSpot && bestBombSpot.score >= 3.2 && Math.random() < triggerChance) {
+          highlightAICursor(bestBombSpot.r, bestBombSpot.c, () => {
+            aiThinking = false;
+            detonateSuperBomb(bestBombSpot.r, bestBombSpot.c, 'blue');
+          });
+          return;
+        }
+      }
+
+      let chosen = null;
+
+      // Priority A: Guaranteed mine (gives extra turn!)
+      if (certainMines.length > 0) {
+        chosen = certainMines[Math.floor(Math.random() * certainMines.length)];
+      }
+      // Priority B: High-probability frontier mine in Hard mode
+      else if (aiDifficulty === 'hard' && frontierBestMine && frontierBestMine.prob >= 0.62) {
+        chosen = frontierBestMine;
+      }
+      // Priority C: Guaranteed safe tile to open up new clues
+      else if (certainSafes.length > 0 && Math.random() < 0.78) {
+        chosen = certainSafes[Math.floor(Math.random() * certainSafes.length)];
+      }
+      // Priority D: Best probabilistic guess or random unrevealed cell
+      else if (frontierBestMine && frontierBestMine.prob >= 0.42) {
+        chosen = frontierBestMine;
+      } else {
+        const hiddenCells = [];
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (!board[r][c].revealed) hiddenCells.push({ r, c });
+          }
+        }
+        if (hiddenCells.length > 0) {
+          chosen = hiddenCells[Math.floor(Math.random() * hiddenCells.length)];
+        }
+      }
+
+      if (chosen) {
+        highlightAICursor(chosen.r, chosen.c, () => {
+          aiThinking = false;
+          executeMove(chosen.r, chosen.c, 'blue');
+        });
+      } else {
+        aiThinking = false;
+      }
+    }
+
+    function highlightAICursor(r, c, callback) {
+      const el = document.getElementById(`tile-${r}-${c}`);
+      if (el) el.classList.add('ai-hover');
+      setTimeout(() => {
+        if (el) el.classList.remove('ai-hover');
+        callback();
+      }, 280);
+    }
+
+    /**
+     * Deduces guaranteed mines, guaranteed safes, and mine probabilities from revealed numbers
+     */
+    function analyzeBoardLogic() {
+      const mineSet = new Map();
+      const safeSet = new Map();
+      const probMap = new Map();
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = board[r][c];
+          if (!cell.revealed || cell.flaggedBy || cell.neighborMines <= 0) continue;
+
+          let flaggedCount = 0;
+          const hiddenNeighbors = [];
+
+          forEachNeighbor(r, c, (nr, nc) => {
+            const n = board[nr][nc];
+            if (n.flaggedBy) flaggedCount++;
+            else if (!n.revealed) hiddenNeighbors.push({ r: nr, c: nc });
+          });
+
+          const minesLeftAround = cell.neighborMines - flaggedCount;
+          if (hiddenNeighbors.length === 0) continue;
+
+          if (minesLeftAround === hiddenNeighbors.length) {
+            hiddenNeighbors.forEach(pt => mineSet.set(`${pt.r},${pt.c}`, pt));
+          } else if (minesLeftAround === 0) {
+            hiddenNeighbors.forEach(pt => safeSet.set(`${pt.r},${pt.c}`, pt));
+          } else if (minesLeftAround > 0) {
+            const p = minesLeftAround / hiddenNeighbors.length;
+            hiddenNeighbors.forEach(pt => {
+              const key = `${pt.r},${pt.c}`;
+              const prev = probMap.get(key);
+              if (!prev || p > prev.prob) {
+                probMap.set(key, { r: pt.r, c: pt.c, prob: p });
+              }
+            });
+          }
+        }
+      }
+
+      let frontierBestMine = null;
+      probMap.forEach(entry => {
+        if (!frontierBestMine || entry.prob > frontierBestMine.prob) {
+          frontierBestMine = entry;
+        }
+      });
+
+      return {
+        certainMines: Array.from(mineSet.values()),
+        certainSafes: Array.from(safeSet.values()),
+        frontierBestMine
+      };
+    }
+
+    /**
+     * Finds a dense 3x3 cluster of unrevealed tiles for AI's Super Bomb
+     */
+    function findBestBombTarget() {
+      let best = null;
+      for (let r = 1; r < ROWS - 1; r++) {
+        for (let c = 1; c < COLS - 1; c++) {
+          let unrevealedCount = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (!board[r + dr][c + dc].revealed) unrevealedCount++;
+            }
+          }
+          if (unrevealedCount >= 7) {
+            const estMines = (unrevealedCount * remainingMines) / 140;
+            if (!best || unrevealedCount > best.unrevealedCount) {
+              best = { r, c, unrevealedCount, score: estMines + unrevealedCount * 0.35 };
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    /**
+     * ============================================================================
+     * 6. WIN CONDITION, UI UPDATES & CONTROLS
+     * ============================================================================
+     */
+    function checkWinCondition() {
+      if (scores.red >= WIN_SCORE || scores.blue >= WIN_SCORE || remainingMines === 0) {
+        gameOver = true;
+        aiThinking = false;
+        bombArmed = false;
+        clearBombPreview();
+
+        const redWon = scores.red > scores.blue;
+        sfx.playGameEnd(redWon);
+
+        // Reveal all remaining unfound mines on the board cleanly
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = board[r][c];
+            if (!cell.revealed && cell.isMine) {
+              cell.revealed = true;
+              cell.flaggedBy = redWon ? 'red' : 'blue';
+            }
+          }
+        }
+        refreshAllTilesVisuals();
+
+        updateSidebarUI(
+          redWon ? '恭喜獲得最終勝利！' : '惜敗！下次再戰！',
+          redWon ? '藍方落敗' : '藍方獲得最終勝利！'
+        );
+
+        // Show MSN Result Dialog after brief pause
+        setTimeout(() => {
+          const modalHeader = document.getElementById('modalHeader');
+          const modalSubtitle = document.getElementById('modalSubtitle');
+          document.getElementById('finalRedScore').textContent = scores.red;
+          document.getElementById('finalBlueScore').textContent = scores.blue;
+
+          if (redWon) {
+            modalHeader.textContent = '🏆 紅方獲勝！';
+            modalHeader.className = 'px-4 py-3 text-center font-black text-lg tracking-wide text-white border-b border-white/30 shadow player-card-red';
+            modalSubtitle.textContent = `太神啦！紅方率先奪得 ${scores.red} 顆地雷贏得勝利！`;
+          } else {
+            modalHeader.textContent = '🏆 藍方獲勝！';
+            modalHeader.className = 'px-4 py-3 text-center font-black text-lg tracking-wide text-white border-b border-white/30 shadow player-card-blue';
+            modalSubtitle.textContent = `藍方率先奪得 ${scores.blue} 顆地雷贏得本局勝利！`;
+          }
+
+          document.getElementById('resultModal').classList.remove('hidden');
+        }, 650);
+
+        return true;
+      }
+      return false;
+    }
+
+    function updateSidebarUI(redText = null, blueText = null) {
+      document.getElementById('redScore').textContent = scores.red;
+      document.getElementById('blueScore').textContent = scores.blue;
+      document.getElementById('remainingMines').textContent = remainingMines;
+
+      if (redText !== null) document.getElementById('redStatus').textContent = redText;
+      if (blueText !== null) document.getElementById('blueStatus').textContent = blueText;
+
+      const redCard = document.getElementById('redCard');
+      const blueCard = document.getElementById('blueCard');
+      const redArrow = document.getElementById('redTurnArrow');
+      const blueArrow = document.getElementById('blueTurnArrow');
+
+      if (currentTurn === 'red' && !gameOver) {
+        redCard.classList.add('active-card-glow-red');
+        blueCard.classList.remove('active-card-glow-blue');
+        redArrow.classList.remove('hidden');
+        blueArrow.classList.add('hidden');
+      } else if (currentTurn === 'blue' && !gameOver) {
+        blueCard.classList.add('active-card-glow-blue');
+        redCard.classList.remove('active-card-glow-red');
+        blueArrow.classList.remove('hidden');
+        redArrow.classList.add('hidden');
+      } else {
+        redArrow.classList.add('hidden');
+        blueArrow.classList.add('hidden');
+      }
+
+      // Super bomb button states
+      const redBombBtn = document.getElementById('redBombBtn');
+      const blueBombBtn = document.getElementById('blueBombBtn');
+
+      redBombBtn.disabled = !bombAvailable.red || currentTurn !== 'red' || gameOver;
+      redBombBtn.classList.toggle('armed', bombArmed && currentTurn === 'red');
+
+      const blueCanClick = bombAvailable.blue && currentTurn === 'blue' && gameMode === 'pvp' && !gameOver;
+      blueBombBtn.disabled = !blueCanClick;
+      blueBombBtn.classList.toggle('armed', bombArmed && currentTurn === 'blue');
+    }
+
+    function toggleGameMode() {
+      gameMode = gameMode === 'ai' ? 'pvp' : 'ai';
+      document.getElementById('modeBtn').innerHTML =
+        gameMode === 'ai' ? '<span>👤 模式: 單人電腦</span>' : '<span>👥 模式: 雙人對戰</span>';
+      document.getElementById('redName').textContent = gameMode === 'ai' ? '紅方 (你)' : '紅方 (玩家1)';
+      document.getElementById('blueName').textContent = gameMode === 'ai' ? '藍方 (電腦)' : '藍方 (玩家2)';
+      initGame();
+    }
+
+    function toggleDifficulty() {
+      aiDifficulty = aiDifficulty === 'normal' ? 'hard' : 'normal';
+      document.getElementById('diffBtn').innerHTML =
+        aiDifficulty === 'normal' ? '<span>🎯 難度: 普通</span>' : '<span>🔥 難度: 困難</span>';
+    }
+
+    function toggleSound() {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('soundBtn').innerHTML =
+        sfx.enabled ? '<span>🔊 音效: 開啟</span>' : '<span>🔇 音效: 靜音</span>';
+      if (sfx.enabled) sfx.playTurnSwitch();
+    }
+
+    function closeModal() {
+      document.getElementById('resultModal').classList.add('hidden');
+    }
+
+    // Launch game on load
+    window.onload = function () {
+      initGame();
+    };
+  </script>
+</body>
+</html>
